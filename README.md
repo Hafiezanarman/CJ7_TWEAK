@@ -100,20 +100,20 @@ CJ7_TWEAK/
 ## Installation
 
 ### Magisk
-1. Download the `CJ7_TWEAK-v1.0.1.zip` package.
+1. Download the `CJ7_TWEAK-v1.0.2.zip` package.
 2. Open **Magisk** > **Modules** > **Install from storage**.
 3. Select the ZIP and flash it.
 4. Reboot.
 
 ### KernelSU / KernelSU Next
 1. Open **KernelSU** > **Modules**.
-2. Install the `CJ7_TWEAK-v1.0.1.zip` package.
+2. Install the `CJ7_TWEAK-v1.0.2.zip` package.
 3. Reboot.
 4. Open the module's **WebUI** from KernelSU to access the dashboard.
 
 ### APatch
 1. Open **APatch** > **Modules** (or module install interface).
-2. Install the `CJ7_TWEAK-v1.0.1.zip` package.
+2. Install the `CJ7_TWEAK-v1.0.2.zip` package.
 3. Reboot.
 4. Use KernelSU-compatible WebUI view (if supported by your APatch build) or CLI.
 

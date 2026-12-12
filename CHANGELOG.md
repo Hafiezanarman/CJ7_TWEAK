@@ -1,5 +1,14 @@
 # CJ7_TWEAK Changelog
 
+## v1.0.2 (102) - Real-time WebUI Monitoring Fix
+- Added lightweight `metrics` CLI command for fast real-time polling
+- WebUI now polls live metrics (CPU/RAM/battery/uptime/daemon heartbeat) on interval
+- Live badge now shows update time (LIVE HH:MM:SS)
+- Improved CPU usage sampling to use /proc/stat delta (non-blocking) for smoother real-time updates
+- Dashboard auto-refresh interval now follows configured monitor interval
+- Kept fallback to daemon-exported status for read-only WebUI environments
+
+
 ## v1.0.1 (101) - WebUI Status Fix + Banner
 - Fixed WebUI status not reading on some KernelSU/Magisk/APatch WebUI environments
 - Improved exec bridge compatibility (ksu/$ksu/webui/mmrl/apatch, callback/promise variants)

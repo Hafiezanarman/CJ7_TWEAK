@@ -100,20 +100,20 @@ CJ7_TWEAK/
 ## Installation
 
 ### Magisk
-1. Download the `CJ7_TWEAK-v1.0.2.zip` package.
+1. Download the `CJ7_TWEAK-v1.0.3.zip` package.
 2. Open **Magisk** > **Modules** > **Install from storage**.
 3. Select the ZIP and flash it.
 4. Reboot.
 
 ### KernelSU / KernelSU Next
 1. Open **KernelSU** > **Modules**.
-2. Install the `CJ7_TWEAK-v1.0.2.zip` package.
+2. Install the `CJ7_TWEAK-v1.0.3.zip` package.
 3. Reboot.
 4. Open the module's **WebUI** from KernelSU to access the dashboard.
 
 ### APatch
 1. Open **APatch** > **Modules** (or module install interface).
-2. Install the `CJ7_TWEAK-v1.0.2.zip` package.
+2. Install the `CJ7_TWEAK-v1.0.3.zip` package.
 3. Reboot.
 4. Use KernelSU-compatible WebUI view (if supported by your APatch build) or CLI.
 
@@ -124,6 +124,17 @@ CJ7_TWEAK/
 The WebUI is designed for **KernelSU WebUI** (exec bridge) and also works in compatible environments that expose `ksu.exec`.
 - When exec bridge is available: full live control (apply/restore/settings/daemon/logs).
 - When exec bridge is not available: the UI switches to read-only/fallback mode and shows daemon-exported status if present.
+
+> **v1.0.3 fix:** the WebUI now calls the official KernelSU bridge signature
+> `ksu.exec(command, optionsJson, callbackName)` with a global callback name.
+> This fixes the previous behaviour where the UI stayed read-only even on a
+> working KernelSU/APatch/MMRL WebUI.
+
+If controls still show read-only:
+1. Make sure the module is installed and enabled, then reboot once.
+2. Open the WebUI from the module page (not a browser).
+3. On MMRL, enable the advanced KernelSU API for this module.
+4. Check the Settings page message for the detected exec bridge.
 
 The WebUI includes a YouTube icon/link to the official channel:  
 **https://www.youtube.com/@CJ7xGAM1NG**

@@ -16,6 +16,21 @@ It includes a lightweight boot daemon, a safe/reversible tuning engine, and a pr
 - **ROMs:** AOSP, HyperOS, crDroid, LineageOS and similar
 - **Kernel-aware:** dynamic feature detection (no assumed nodes)
 
+### Zygisk Native Gaming Engine (optional)
+- Ships the prebuilt Zygisk engine from GAMING-TWEAK v1.0.13
+  (`zygisk/arm64-v8a.so`). It applies real in-process tweaks only to
+  detected game processes: launch priority, LMK hint, worker
+  deprioritization, affinity, I/O priority, timer slack, socket and
+  allocator tuning.
+- Requires Zygisk (Magisk) or ZygiskNext (KernelSU). With Zygisk off the
+  engine simply never loads; the shell daemon and WebUI are unaffected.
+- Engine settings live in `config/config.json` inside the module dir and are
+  preserved across upgrades in `/data/adb/cj7_tweak/zygisk/`.
+  `combo_mode` is off by default to avoid duplicating the daemon's global
+  VM/IO/network tweaks.
+- The engine keeps its upstream log tag: filter with
+  `adb logcat -s GAMING TWEAK`.
+
 ### Dark Purple Glass WebUI
 - AMOLED dark purple glassmorphism dashboard
 - Responsive layout (portrait/landscape/mobile)
@@ -37,8 +52,19 @@ It includes a lightweight boot daemon, a safe/reversible tuning engine, and a pr
 - **Device:** manufacturer, model, codename, Android, build, security patch, SoC, RAM, storage, resolution, refresh rate, battery temp/percent
 - **CPU:** architecture, model, cores, clusters/policies, current/min/max freq, governors, usage, online cores, scheduler features
 - **GPU:** vendor/renderer/model, driver, freq (when exposed), utilization (when exposed), Vulkan/GLES info, thermal info (when exposed)
-- **Games:** installed game scan, foreground app detection, running status, session duration, CPU/RAM snapshot
+- **Games:** installed game scan, foreground app detection, running status, session duration, CPU/RAM snapshot, custom game list
 - **FPS:** shown as **Unavailable** unless a reliable source exists (no fake FPS counter)
+
+### Gaming System
+- Detects foreground games and applies a gaming layer on top of the selected profile
+- Gaming overrides: lower `swappiness`, tighter dirty ratios, lower
+  `vfs_cache_pressure`, faster `schedutil` ramp, larger read-ahead
+- Extra low-latency network tweaks while gaming: `net.core.netdev_max_backlog`,
+  `net.core.somaxconn`, `net.ipv4.tcp_fastopen`
+- Gaming-only changes are backed up as `game_*` and reverted when the game closes
+- Returns to the `balanced` profile after the session
+- Custom game list at `/data/adb/cj7_tweak/games.list` (add/remove from WebUI or CLI)
+- Toggle with `gaming_system=1|0`
 
 ### Daemon Engine
 - Starts automatically on boot (configurable)
@@ -53,17 +79,48 @@ It includes a lightweight boot daemon, a safe/reversible tuning engine, and a pr
 The engine only applies tweaks when supported and writable:
 - Detects CPU cpufreq policies and governors
 - Tunes `schedutil` rate limits **only if schedutil is active** (safe, reversible)
-- Applies conservative VM tuning (`dirty_ratio`, `dirty_background_ratio`, `swappiness`) when writable
+- Applies conservative VM tuning when writable:
+  `dirty_ratio`, `dirty_background_ratio`, `dirty_expire_centisecs`,
+  `swappiness`, `vfs_cache_pressure`
+- Tunes `vm.page-cluster` only when a swap device or ZRAM is present
+- Sets block `read_ahead_kb` on real storage devices (skips loop/ram/zram/dm)
+- Selects transparent hugepage policy `madvise` when the kernel exposes it
 - Detects block I/O schedulers and selects safe scheduler only when available (mq-deadline/deadline/kyber)
 - Detects EAS/UClamp/cpuset/stune/ZRAM/KGSL capabilities for reporting
 - Backs up original values before modifying any node
 - Restore function reverts backed-up values
+
+### Profiles
+`game_profile` changes the target values instead of just being a label:
+- `balanced` — default, current safe values
+- `performance` — tighter dirty ratios, lower vfs cache pressure, earlier
+  writeback, larger read-ahead, lower schedutil rates
+- `battery` — looser dirty ratios, higher swappiness, smaller read-ahead,
+  smoother schedutil rates
+
+The daemon applies the selected profile when a game starts and re-applies
+`balanced` when the game session ends. When **Gaming System** is enabled, the
+gaming layer overrides a few values (swappiness 40, tighter dirty ratios,
+faster schedutil ramp, bigger read-ahead) and adds the gaming-only network
+tweaks for the duration of the session.
 
 **Safety guarantees (by design):**
 - No CPU/GPU maximum frequency modification
 - No thermal protection disabling
 - No battery/hardware safety limit bypass
 - No forced writes to unsupported nodes
+
+### Governor Settings
+CPU and GPU governors are user-selectable but still safe and reversible:
+- **CPU governor** — lists the union of every cpufreq policy's
+  `scaling_available_governors` and applies the chosen governor only to clusters
+  that report it. Per-policy current/available values are shown on the CPU page.
+- **GPU governor** — detects KGSL / Mali devfreq controllers, showing current and
+  available governors. Controls disable themselves when the driver exposes none.
+- Both are validated against the kernel's available list, backed up before the
+  first write, and restored by **Restore Original** or `cj7_tweak restore`.
+- The active choice is stored as `cpu_governor` / `gpu_governor` so the daemon
+  re-applies it during its normal (idempotent) apply pass.
 
 ---
 
@@ -81,7 +138,15 @@ CJ7_TWEAK/
 │   ├── functions.sh
 │   ├── detection.sh
 │   ├── logger.sh
-│   └── restore.sh
+│   ├── restore.sh
+│   └── tweaks.sh
+├── config/
+│   ├── config.json
+│   ├── profiles.json
+│   ├── auto_games.txt
+│   ├── manual_games.txt
+│   ├── whitelist.txt
+│   └── blacklist.txt
 ├── daemon/
 │   └── cj7_daemon.sh
 ├── system/
@@ -93,6 +158,8 @@ CJ7_TWEAK/
 │   ├── app.js
 │   └── assets/
 │       └── youtube.svg
+├── zygisk/
+│   └── arm64-v8a.so
 └── README.md
 ```
 
@@ -101,20 +168,20 @@ CJ7_TWEAK/
 ## Installation
 
 ### Magisk
-1. Download the `CJ7_TWEAK-v1.0.4.zip` package.
+1. Download the `CJ7_TWEAK-v1.0.8.zip` package.
 2. Open **Magisk** > **Modules** > **Install from storage**.
 3. Select the ZIP and flash it.
 4. Reboot.
 
 ### KernelSU / KernelSU Next
 1. Open **KernelSU** > **Modules**.
-2. Install the `CJ7_TWEAK-v1.0.4.zip` package.
+2. Install the `CJ7_TWEAK-v1.0.8.zip` package.
 3. Reboot.
 4. Open the module's **WebUI** from KernelSU to access the dashboard.
 
 ### APatch
 1. Open **APatch** > **Modules** (or module install interface).
-2. Install the `CJ7_TWEAK-v1.0.4.zip` package.
+2. Install the `CJ7_TWEAK-v1.0.8.zip` package.
 3. Reboot.
 4. Use KernelSU-compatible WebUI view (if supported by your APatch build) or CLI.
 
@@ -151,8 +218,17 @@ sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak device
 sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak cpu
 sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak gpu
 sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak games
+sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak game_add com.example.game "My Game"
+sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak game_remove com.example.game
 sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak engine
+sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak tweaks
+sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak governors
+sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak set_cpu_governor performance
+sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak set_cpu_governor reset
+sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak set_gpu_governor simple_ondemand
+sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak set_gpu_governor reset
 sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak apply
+sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak apply gaming
 sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak restore
 sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak daemon_restart
 sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak logs main 200
@@ -169,9 +245,12 @@ Keys:
 - `enabled=1|0` (master optimization switch)
 - `daemon_autostart=1|0`
 - `gaming_detection=1|0`
+- `gaming_system=1|0` (gaming overrides + low-latency layer)
 - `monitor_interval=2..15`
 - `safe_mode=1|0`
 - `game_profile=balanced|performance|battery`
+- `cpu_governor=<governor>` (empty = not managed; reset clears it)
+- `gpu_governor=<governor>` (empty = not managed; reset clears it)
 
 ---
 
@@ -205,7 +284,7 @@ sh /data/adb/modules/cj7_tweak/system/bin/cj7_tweak restore
 Recommended checks on a Linux host:
 ```sh
 sh -n customize.sh service.sh post-fs-data.sh uninstall.sh action.sh
-sh -n common/functions.sh common/detection.sh common/logger.sh common/restore.sh
+sh -n common/functions.sh common/detection.sh common/logger.sh common/restore.sh common/tweaks.sh
 sh -n daemon/cj7_daemon.sh system/bin/cj7_tweak
 ```
 

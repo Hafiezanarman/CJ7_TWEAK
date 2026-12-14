@@ -4,7 +4,7 @@
 
 > Real device use only: features are detected before they are applied, original values are backed up first, and hardware metrics are never fabricated.
 
-**Version:** 1.1.0 (111) · **Android:** 12–17 (SDK 31+) · **Architecture:** ARM64
+**Version:** 1.1.1 (112) · **Android:** 12–17 (SDK 31+) · **Architecture:** ARM64
 
 ---
 
@@ -59,7 +59,7 @@ The kernel does not need a specific version. CJ7_TWEAK detects supported feature
 
 ### Magisk
 
-1. Download the `CJ7_TWEAK-v1.1.0.zip` package.
+1. Download the `CJ7_TWEAK-v1.1.1.zip` package.
 2. Open **Magisk** → **Modules** → **Install from storage**.
 3. Select the ZIP and flash it.
 4. Reboot the device.
@@ -67,14 +67,14 @@ The kernel does not need a specific version. CJ7_TWEAK detects supported feature
 ### KernelSU / KernelSU Next
 
 1. Open **KernelSU** → **Modules**.
-2. Install the `CJ7_TWEAK-v1.1.0.zip` package.
+2. Install the `CJ7_TWEAK-v1.1.1.zip` package.
 3. Reboot the device.
 4. Open the module's **WebUI** from KernelSU.
 
 ### APatch
 
 1. Open **APatch** → **Modules**.
-2. Install the `CJ7_TWEAK-v1.1.0.zip` package.
+2. Install the `CJ7_TWEAK-v1.1.1.zip` package.
 3. Reboot the device.
 4. Open the WebUI from the module page, or use the [command line](#command-line).
 
@@ -397,5 +397,5 @@ See [CHANGELOG.md](CHANGELOG.md) for release history and upgrade notes.
 - **Project:** CJ7_TWEAK
 - **Developer:** CJ7xGAMING
 - **YouTube:** https://www.youtube.com/@CJ7xGAM1NG
-- **WebUI theme:** Solid dark dashboard
+- **WebUI theme:** Glass panels over an accent gradient
 - **Zygisk engine:** GAMING-TWEAK v1.0.13

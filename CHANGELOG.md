@@ -1,5 +1,19 @@
 # CJ7_TWEAK Changelog
 
+## v1.1.1 (112) - Glass WebUI
+- Content panels and the desktop sidebar now render as glass: a brand-tinted
+  background gradient shows through a 12 px backdrop blur (6 px at 800 px and
+  below).
+- New fixed `body::before` gradient layer supplies what the blur refracts,
+  built only from the existing accent colors.
+- Sticky and fixed overlays (topbar, toast, and the mobile drawer) stay solid
+  so secondary text keeps WCAG AA over content of any brightness.
+- Old WebViews without `backdrop-filter` keep the previous solid surfaces
+  through an `@supports` fallback.
+- `--muted` lifted to #8f86a8 and the footer switched to `--text-2`: both
+  failed AA over the new backgrounds and now measure 4.75:1 and 4.71:1.
+- Updated version metadata to v1.1.1.
+
 ## v1.1.0 (111) - Smooth UI
 - New reversible **Smooth UI** tweak: shortens the system window, transition,
   and animator scales to 0.5 for snappier navigation.

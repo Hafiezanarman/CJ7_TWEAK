@@ -4,7 +4,7 @@
 
 > Real device use only: features are detected before they are applied, original values are backed up first, and hardware metrics are never fabricated.
 
-**Version:** 1.0.9 (109) · **Android:** 12–17 (SDK 31+) · **Architecture:** ARM64
+**Version:** 1.1.0 (111) · **Android:** 12–17 (SDK 31+) · **Architecture:** ARM64
 
 ---
 
@@ -59,7 +59,7 @@ The kernel does not need a specific version. CJ7_TWEAK detects supported feature
 
 ### Magisk
 
-1. Download the `CJ7_TWEAK-v1.0.9.zip` package.
+1. Download the `CJ7_TWEAK-v1.1.0.zip` package.
 2. Open **Magisk** → **Modules** → **Install from storage**.
 3. Select the ZIP and flash it.
 4. Reboot the device.
@@ -67,14 +67,14 @@ The kernel does not need a specific version. CJ7_TWEAK detects supported feature
 ### KernelSU / KernelSU Next
 
 1. Open **KernelSU** → **Modules**.
-2. Install the `CJ7_TWEAK-v1.0.9.zip` package.
+2. Install the `CJ7_TWEAK-v1.1.0.zip` package.
 3. Reboot the device.
 4. Open the module's **WebUI** from KernelSU.
 
 ### APatch
 
 1. Open **APatch** → **Modules**.
-2. Install the `CJ7_TWEAK-v1.0.9.zip` package.
+2. Install the `CJ7_TWEAK-v1.1.0.zip` package.
 3. Reboot the device.
 4. Open the WebUI from the module page, or use the [command line](#command-line).
 
@@ -87,7 +87,7 @@ The kernel does not need a specific version. CJ7_TWEAK detects supported feature
 1. Open the module's WebUI and wait for the first status load.
 2. Check **Dashboard** → **Live system monitor** to confirm CPU, RAM, and battery readings.
 3. Use **Apply safe tweaks** to apply supported optimizations, or **Restore original** to revert them.
-4. Open **Settings** to choose a profile, enable gaming detection, or change the monitor interval.
+4. Open **Settings** to choose a profile, enable gaming detection, toggle Smooth UI, or change the monitor interval.
 5. Open **Logs** if a control reports an error.
 
 By default, the daemon starts at boot and performs an initial safe apply when **Enable optimization** is on. You can disable autostart or the master switch in **Settings**.
@@ -119,8 +119,9 @@ The engine applies a change only when the feature is supported and writable:
 - Sets block `read_ahead_kb` on real storage devices and skips loop, RAM, ZRAM, and device-mapper nodes.
 - Selects transparent hugepage policy `madvise` when the kernel exposes it.
 - Detects block I/O schedulers and selects `mq-deadline`, `deadline`, or `kyber` only when available.
+- Shortens `window_animation_scale`, `transition_animation_scale`, and `animator_duration_scale` to `0.5` through the Android settings provider. Values already at `0.5` or lower are left untouched.
 - Detects EAS, UClamp, cpuset, stune, ZRAM, and KGSL capabilities for reporting.
-- Backs up original values before modifying any node.
+- Backs up original values before modifying any node or setting.
 
 ### Gaming system
 
@@ -131,6 +132,7 @@ The engine applies a change only when the feature is supported and writable:
 - Returns to the `balanced` profile after the session.
 - Uses a custom game list at `/data/adb/cj7_tweak/games.list`, editable from the WebUI or CLI.
 - Toggle with `gaming_system=1|0`.
+- A dedicated wrapper at `system/game/game_tweak.sh` exposes `apply`, `restore`, and `status` for this layer without duplicating tweak logic; `apply` respects the `enabled` and `gaming_system` switches.
 
 ### Profiles
 
@@ -151,6 +153,14 @@ The daemon applies the selected profile when a game starts and returns to `balan
 - Controls disable themselves when the kernel or driver exposes nothing.
 - Both are validated against the kernel's available list, backed up before the first write, and restored by **Restore original** or `cj7_tweak restore`.
 - The active choice is stored as `cpu_governor` / `gpu_governor`, so the daemon can re-apply it during its idempotent apply pass.
+
+### Smooth UI
+
+- Manages the three Android animation scales: `window_animation_scale`, `transition_animation_scale`, and `animator_duration_scale`.
+- Lowers a stock or higher scale to `0.5`; a scale already at `0.5` or lower is left unchanged, including `0` (animations off).
+- Originals are backed up and **Restore original** removes a setting again if it did not exist before.
+- Toggle with `smooth_ui=1|0` in **Settings**. Disabling it stops future management; use **Restore original** to revert values already applied.
+- The Engine page lists each scale with its current value, target, and status.
 
 ### Zygisk Native Gaming Engine (optional)
 
@@ -202,6 +212,7 @@ After reboot, run the CLI from the module path. The examples below define a shor
 
 ```sh
 CJ7=/data/adb/modules/cj7_tweak/system/bin/cj7_tweak
+GAME=/data/adb/modules/cj7_tweak/system/game/game_tweak.sh
 ```
 
 | Action | Command |
@@ -223,6 +234,9 @@ CJ7=/data/adb/modules/cj7_tweak/system/bin/cj7_tweak
 | Reset GPU governor | `$CJ7 set_gpu_governor reset` |
 | Apply safe tweaks | `$CJ7 apply` |
 | Apply gaming tweaks | `$CJ7 apply gaming` |
+| Gaming System apply | `sh $GAME apply gaming` |
+| Gaming System restore | `sh $GAME restore gaming` |
+| Gaming System status | `sh $GAME status gaming` |
 | Restore original values | `$CJ7 restore` |
 | Restart daemon | `$CJ7 daemon_restart` |
 | Read recent logs | `$CJ7 logs main 200` |
@@ -243,6 +257,7 @@ The config file is created automatically at:
 | `daemon_autostart` | `1` / `0` | Start the daemon on boot |
 | `gaming_detection` | `1` / `0` | Detect foreground games |
 | `gaming_system` | `1` / `0` | Gaming overrides and low-latency network layer |
+| `smooth_ui` | `1` / `0` | Manage Android animation scales for snappier UI transitions |
 | `monitor_interval` | `2`–`15` | Daemon and WebUI refresh interval in seconds |
 | `safe_mode` | `1` / `0` | Keep only conservative, reversible tweaks |
 | `game_profile` | `balanced` / `performance` / `battery` | Target values for the engine |
@@ -353,8 +368,10 @@ CJ7_TWEAK/
 ├── daemon/
 │   └── cj7_daemon.sh
 ├── system/
-│   └── bin/
-│       └── cj7_tweak
+│   ├── bin/
+│   │   └── cj7_tweak
+│   └── game/
+│       └── game_tweak.sh
 ├── webroot/
 │   ├── index.html
 │   ├── style.css

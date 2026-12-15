@@ -1,0 +1,7 @@
+id=cj7_tweak
+name=CJ7_TWEAK
+version=v1.1.4
+versionCode=115
+author=CJ7xGAMING
+description=Universal Android performance optimization module with optional Zygisk native gaming engine, real-time monitoring, safe dynamic tuning, and a realistic dark WebUI for Magisk/KernelSU/APatch.
+updateJson=https://raw.githubusercontent.com/Hafiezanarman/CJ7_TWEAK/main/update.json
